@@ -380,9 +380,40 @@ const input  = document.getElementById('console-input');
 const output = document.getElementById('console-output');
 venusAtmosphere.material.opacity = 0.45 + Math.sin(Date.now() * 0.001) * 0.05;
 
+function appendMiniLine(text) {
+  const miniOut = document.getElementById('mini-output');
+  if (!miniOut) return;
+
+  if (!miniOut.dataset.initialized) {
+    miniOut.textContent = '';
+    miniOut.dataset.initialized = 'true';
+  }
+
+  const line = document.createElement('div');
+  line.textContent = text;
+  miniOut.appendChild(line);
+
+  // Keep enough history so full help output remains visible.
+  const maxLines = 80;
+  while (miniOut.childElementCount > maxLines) {
+    miniOut.removeChild(miniOut.firstElementChild);
+  }
+
+  miniOut.scrollTop = miniOut.scrollHeight;
+}
+
+function appendMiniMessage(msg, prefix = '> ') {
+  const lines = String(msg).replace(/\r/g, '').split('\n');
+
+  lines.forEach((raw, index) => {
+    const content = raw.trimEnd();
+    if (!content.trim()) return;
+    appendMiniLine(`${index === 0 ? prefix : '  '}${content}`);
+  });
+}
+
 function logToConsole(msg) {
   const output = document.getElementById('console-output');
-  const miniOut = document.getElementById('mini-output');
 
   // Create a new line element for the popup console
   const line = document.createElement('div');
@@ -392,14 +423,15 @@ function logToConsole(msg) {
   // Auto-scroll to bottom
   output.scrollTop = output.scrollHeight;
 
-  // Mini console only shows last message
-  if (miniOut) miniOut.textContent = `> ${msg}`;
+  // Keep mini console output on explicit line boundaries.
+  appendMiniMessage(msg, '> ');
 }
 
 input.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     const cmd = input.value.trim().toLowerCase();
     input.value = '';
+    if (cmd) appendMiniMessage(cmd, '$ ');
     handleCommand(cmd);
   }
 });
@@ -420,6 +452,7 @@ function handleCommand(cmd) {
   unfocus ....................... Stop following
   speed [num] .................. Set orbit speed (e.g., speed 2)
   pause / resume ............... Control planetary motion
+  console open ................. Open the big console panel
   toggle outlines ............... Toggle planet outlines
   toggle orbits ................. Toggle orbit path lines
   clear ........................ Clear console
@@ -692,6 +725,7 @@ if (miniInput) {
     const cmd = miniInput.value.trim().toLowerCase();
     miniInput.value = '';
     if (!cmd) return;
+    appendMiniLine(`$ ${cmd}`);
 
     // Special case: open/close popup console
     if (cmd === 'console open' || cmd === 'console show') { 
